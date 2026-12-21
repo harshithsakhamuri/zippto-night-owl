@@ -1,0 +1,8 @@
+step,issue,fix,rows_affected,rows_before,rows_after
+1,UTC timestamps mixed with IST,add 5:30 to stamps ending in Z,102224,340249,340249
+2,city spelled 13 ways,map to the 4 city names,102359,340249,340249
+3,duplicate rows,keep one row per order_id and status,3702,340249,336547
+4,test orders,drop rows flagged is_test,900,336547,335647
+5,cancelled orders,drop status CANCELLED,8661,335647,326986
+6,refunds as negative rows,remove -R from the id and add the amount to its order,10005,326986,316981
+7,refund dated in the other day/night period,count the refund under the order time,4303,316981,316981
