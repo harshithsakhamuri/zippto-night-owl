@@ -1,0 +1,54 @@
+question,answer,query
+1. How many delivered orders are there after cleaning (all 16 weeks)?,316981,select count(*) from orders;
+2. What is the net GMV (GMV minus refunds) by city since launch? Rank the cities.,Bengaluru 32123771.74; Mumbai 29164027.49; Gurugram 17017372.66; Hyderabad 16815852.52,"select city, round(sum(gmv - refund_amount), 2) as net_gmv
+from since_launch
+group by city
+order by net_gmv desc;"
+3. What share of orders since launch are night orders (%)?,16.89,"select round(100 * avg(is_night::int), 2) from since_launch;"
+4. What is the average order value (GMV) of night orders and of day orders since launch?,night 475.08; day 575.3,"select period, round(avg(gmv), 2)
+from since_launch
+group by period
+order by period desc;"
+5. What is the on-time % (delivered within the promised minutes) for night and for day orders since launch?,night 80.31; day 66.58,"select period, round(100 * avg((delivered_minutes <= promised_minutes)::int), 2)
+from since_launch
+group by period
+order by period desc;"
+"6. What is the contribution margin per order for night and for day orders since launch (net revenue after discounts, minus rider cost, packaging and night store cost, including store-nights with no orders)?",night -21.52; day 97.17,"-- margin = 22% of (GMV - discount) + delivery fee - rider - packaging - night store cost, worked out in 02_margins.sql
+select period, round(avg(margin), 2)
+from since_launch
+group by period
+order by period desc;"
+7. Which city has the most negative contribution margin per night order?,Hyderabad -52.14,"select city, round(avg(margin), 2) as margin_per_order
+from since_launch
+where is_night
+group by city
+order by margin_per_order
+limit 1;"
+"8. What is the night repeat rate: of customers with at least one night order since launch, what % placed 2 or more?",85.72,"with customers as (
+    select count(*) as night_orders from since_launch where is_night group by customer_id
+)
+select round(100 * avg((night_orders >= 2)::int), 2) from customers;"
+9. What is the refund rate (refunded GMV as % of GMV) for night and for day orders since launch?,night 2.72; day 1.81,"select period, round(100 * sum(refund_amount) / sum(gmv), 2)
+from since_launch
+group by period
+order by period desc;"
+10. How many duplicate order rows did you remove?,3702,select count(*) - (select count(*) from deduped) from raw_orders;
+11. How many raw rows have timestamps stamped in UTC?,102224,select count(*) from raw_orders where created_at like '%Z';
+"12. Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?",free_delivery 0.7467; control 0.6501; lift % 14.85,"with users as (
+    -- one row per assigned user; those who never ordered at night count as 0
+    select experiment_group, count(order_id) as night_orders
+    from raw_experiment_assignment
+    left join (select customer_id, order_id from since_launch where is_night) using (customer_id)
+    group by experiment_group, customer_id
+),
+averages as (
+    select
+        avg(night_orders) filter (where experiment_group = 'free_delivery') as free_delivery,
+        avg(night_orders) filter (where experiment_group = 'control') as control
+    from users
+)
+select 'free_delivery', round(free_delivery, 4) from averages
+union all
+select 'control', round(control, 4) from averages
+union all
+select 'lift %', round(100 * (free_delivery / control - 1), 2) from averages;"

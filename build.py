@@ -1,4 +1,5 @@
 """Rebuild every output from the raw zip: python build.py"""
+import json
 import zipfile
 from pathlib import Path
 
@@ -12,11 +13,21 @@ RAW_ZIP = ROOT / "data/raw/1797833337810-zippto_night_owl_v1.1.zip"
 def build(out_dir):
     con = duckdb.connect()
     with zipfile.ZipFile(RAW_ZIP) as raw:
-        con.register("raw_orders", pd.read_csv(raw.open("orders.csv")))
+        for name in ["orders", "cost_rider_by_hour", "experiment_assignment"]:
+            con.register(f"raw_{name}", pd.read_csv(raw.open(f"{name}.csv")))
+        con.register("raw_cost_sheet", pd.DataFrame([json.load(raw.open("cost_sheet.json"))]))
     con.execute((ROOT / "sql/01_clean.sql").read_text())
+    con.execute((ROOT / "sql/02_margins.sql").read_text())
+    answers = []
+    for block in (ROOT / "sql/03_answers.sql").read_text().split("-- Q")[1:]:
+        question, query = block.strip().split("\n", 1)
+        rows = con.execute(query).fetchall()
+        answers.append([question, "; ".join(" ".join(map(str, row)) for row in rows), query])
     out_dir.mkdir(exist_ok=True)
     con.sql("select * from orders order by order_id").write_parquet(out_dir / "orders.parquet")
     con.sql("select * from data_quality order by step").write_csv(out_dir / "data_quality.csv")
+    con.sql("select * from margins order by period desc, hour_band, city").write_csv(out_dir / "margins.csv")
+    con.from_df(pd.DataFrame(answers, columns=["question", "answer", "query"])).write_csv(out_dir / "answers.csv")
 
 
 if __name__ == "__main__":
