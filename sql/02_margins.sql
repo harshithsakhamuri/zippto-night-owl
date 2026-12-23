@@ -4,6 +4,7 @@ create table since_launch as
 select
     o.*,
     if(is_night, 'night', 'day') as period,
+    date_diff('day', date '2026-09-28', created_ist) // 7 + 1 as week,
     case
         when r.hour < 2 then '00:00-02:00'
         when r.hour < 4 then '02:00-04:00'

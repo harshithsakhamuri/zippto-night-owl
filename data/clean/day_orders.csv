@@ -1,0 +1,3 @@
+customers,users,day_orders_before,day_orders_since,margin_of_error
+night customers,8968,3.4539,3.4391,0.0631
+other customers,33032,3.3991,3.4373,0.0331
