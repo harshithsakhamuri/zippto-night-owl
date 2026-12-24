@@ -26,6 +26,10 @@ def table(app, name):
     return app.dataframe[position].value.values.tolist()
 
 
+def messages(app):
+    return [text.value for text in app.markdown if text.value.startswith("**No ")]
+
+
 def test_dashboard_file_is_the_latest_build(out):
     committed = pd.read_parquet(ROOT / "data/clean/dashboard.parquet")
     pd.testing.assert_frame_equal(committed, pd.read_parquet(out / "dashboard.parquet"))
@@ -40,7 +44,7 @@ def test_tiles_without_filters_match_the_answers(app):
 
 
 def test_city_filter(app):
-    app.multiselect(key="city").select("Gurugram").run()
+    app.pills(key="city").select("Gurugram").run()
     assert tiles(app) == [
         "5,239", "Rs 2.47M", "Rs 471.39", "Rs -50.65", "85.85%", "79.92%",
         "25,770", "Rs 14.88M", "Rs 577.50", "Rs 97.63", "79.87%", "66.20%",
@@ -48,16 +52,16 @@ def test_city_filter(app):
 
 
 def test_hour_band_filter_leaves_day_empty(app):
-    app.multiselect(key="hour_band").select("00:00-02:00").run()
+    app.pills(key="hour_band").select("00:00-02:00").run()
     assert tiles(app) == ["21,077", "Rs 10.01M", "Rs 474.73", "Rs -21.49", "73.42%", "80.59%"]
-    assert "No day orders" in app.info[0].value
+    assert messages(app) == ["**No day orders in this selection.**"]
 
 
 def test_all_four_filters_together(app):
-    app.multiselect(key="city").select("Gurugram")
-    app.multiselect(key="hour_band").select("00:00-02:00").select("02:00-04:00").select("12:00-17:00")
+    app.pills(key="city").select("Gurugram")
+    app.pills(key="hour_band").select("00:00-02:00").select("02:00-04:00").select("12:00-17:00")
     app.slider(key="weeks").set_value((5, 8))
-    app.multiselect(key="experiment_group").select("control")
+    app.pills(key="experiment_group").select("control")
     app.run()
     assert tiles(app)[:6] == ["1,194", "Rs 0.56M", "Rs 471.90", "Rs -39.14", "56.72%", "79.23%"]
 
@@ -95,7 +99,7 @@ def test_drill_down_from_city_to_store_to_hour_to_orders(app):
 
 def test_drill_down_follows_the_filters(app):
     app.selectbox(key="drill_city").select("Hyderabad").run()
-    app.multiselect(key="city").select("Gurugram").run()
+    app.pills(key="city").select("Gurugram").run()
     assert [row[:2] for row in table(app, "drill_down")] == [["Gurugram", 5239]]
 
 
@@ -105,8 +109,8 @@ def test_drill_down_can_show_day_orders(app):
 
 
 def test_drill_down_says_when_there_is_nothing_to_show(app):
-    app.multiselect(key="hour_band").select("12:00-17:00").run()
-    assert [box.value for box in app.info] == ["No night orders in this selection."] * 2  # one for the tiles, one here
+    app.pills(key="hour_band").select("12:00-17:00").run()
+    assert messages(app) == ["**No night orders in this selection.**"] * 2  # one for the tiles, one here
 
 
 def test_margin_steps_follow_the_filters(app):
@@ -114,7 +118,7 @@ def test_margin_steps_follow_the_filters(app):
         [475.08, 575.30], [10.84, 11.73], [11.58, 15.00], [113.71, 138.99], [58.00, 34.81],
         [7.00, 7.00], [48.71, 97.17], [70.23, 0.00], [-21.52, 97.17],
     ]
-    app.multiselect(key="city").select("Gurugram")
+    app.pills(key="city").select("Gurugram")
     app.slider(key="weeks").set_value((5, 8))
     app.run()
     night = [row[1] for row in table(app, "steps")]
@@ -124,8 +128,58 @@ def test_margin_steps_follow_the_filters(app):
 def test_experiment_ignores_the_filters(app):
     everyone = table(app, "effects")
     assert everyone[1] == ["night orders per user", 0.7467, 0.6501, 0.0966, 0.0670, 0.1262, 14.85, 0]
-    app.multiselect(key="city").select("Gurugram").run()
+    app.pills(key="city").select("Gurugram").run()
     assert table(app, "effects") == everyone
+
+
+def test_all_and_the_other_chips_replace_each_other(app):
+    city = app.pills(key="city")
+    assert city.value == ["All"]
+    assert city.select("Gurugram").run().pills(key="city").value == ["Gurugram"]
+    assert app.pills(key="city").select("Mumbai").run().pills(key="city").value == ["Gurugram", "Mumbai"]
+    assert app.pills(key="city").select("All").run().pills(key="city").value == ["All"]
+    assert app.pills(key="city").unselect("All").run().pills(key="city").value == ["All"]
+
+
+def test_reset_clears_every_filter(app):
+    everything = tiles(app)
+    app.pills(key="city").select("Gurugram")
+    app.pills(key="hour_band").select("12:00-17:00")
+    app.pills(key="experiment_group").select("control")
+    app.slider(key="weeks").set_value((5, 8))
+    app.run()
+    assert tiles(app) != everything
+    app.button(key="reset_tiles_night").click().run()
+    assert tiles(app) == everything
+
+
+def test_night_hour_cards_show_the_margin_before_store_cost(app):
+    app.button(key="card_Hyderabad").click().run()
+    app.button(key="card_SHYD00").click().run()
+    assert any("Rs 49.71 before store cost" in html.proto.body for html in app.get("html"))
+
+
+def test_clicking_cards_drills_down_to_the_orders(app):
+    for name in ["Hyderabad", "SHYD00", "03:00"]:
+        app.button(key=f"card_{name}").click().run()
+    assert len(table(app, "orders")) == 105
+
+
+# orders, GMV, average order value, margin per order, repeat rate (a note), on-time: last week picked against the first,
+# worked out in pandas from dashboard.parquet
+def test_change_between_the_first_and_last_week(app):
+    assert [tile.delta for tile in app.metric] == [
+        "-10.34%", "-8.74%", "+1.78%", "-3.77 Rs", "all weeks together", "-0.84 pts",
+        "-0.40%", "-0.67%", "-0.27%", "-0.40 Rs", "all weeks together", "-0.22 pts",
+    ]
+    app.slider(key="weeks").set_value((3, 3)).run()
+    assert [tile.delta for tile in app.metric] == [""] * 12
+
+
+@pytest.mark.parametrize("metric", ["margin", "orders", "gmv", "order_value", "on_time"])
+def test_every_weekly_metric_can_be_shown(app, metric):
+    app.segmented_control(key="trend").set_value(metric).run()
+    assert not app.exception
 
 
 def test_every_column_has_a_label(app):

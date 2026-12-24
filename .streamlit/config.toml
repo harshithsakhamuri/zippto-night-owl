@@ -1,4 +1,20 @@
+[client]
+toolbarMode = "minimal"
+
 [theme]
 base = "light"
-primaryColor = "#1b64be"
-textColor = "#111111"
+primaryColor = "#3d4fd1"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f4fb"
+textColor = "#171b3a"
+borderColor = "#b9bfdf"
+greenTextColor = "#0b7a4b"
+redTextColor = "#c02a37"
+font = "Anek Latin:https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap, sans-serif"
+headingFontSizes = ["2.6rem", "1.6rem", "1.25rem"]
+headingFontWeights = [700, 600, 600]
+metricValueFontSize = "1.75rem"
+metricValueFontWeight = 600
+baseRadius = "0.7rem"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#eceefa"

@@ -20,7 +20,7 @@ Free night delivery made it worse. It brought 14.85% more night orders and cut t
 
 **Live at [zippto-night-orders.streamlit.app](https://zippto-night-orders.streamlit.app/)**, no login needed.
 
-[app.py](app.py) shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day. Filter by city, hour band, week and experiment group; the figures follow the filters. Tabs below show the weekly trend, the margin build-up, a drill-down from city to store to hour to single orders, and the experiment, which always covers all users and weeks. It reads only `data/clean/`, so it does not need the raw data.
+[app.py](app.py) opens with the margin per night and day order, then shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day, with the change from the first to the last week. Filter by city, hour band, week and experiment group; the figures follow the filters. Tabs below show the weekly trend of any metric, the margin build-up, a drill-down from city to store to hour to single orders by clicking cards, and the experiment, which always covers all users and weeks. Every table can be downloaded as CSV. The look is set in [style.css](style.css) and `.streamlit/config.toml`. It reads only `data/clean/`, so it does not need the raw data.
 
 ## Data quality
 
