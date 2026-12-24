@@ -16,7 +16,7 @@ Free night delivery made it worse. It brought 14.85% more night orders and cut t
 
 ## Dashboard
 
-[app.py](app.py) shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day. Filter by city, hour band, week and experiment group; every figure follows the filters. It reads `data/clean/dashboard.parquet`, so it does not need the raw data.
+[app.py](app.py) shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day. Filter by city, hour band, week and experiment group; the figures follow the filters. Tabs below show the weekly trend, the margin build-up, a drill-down from city to store to hour to single orders, and the experiment, which always covers all users and weeks. It reads only `data/clean/`, so it does not need the raw data.
 
 ## Data quality
 

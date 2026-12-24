@@ -18,6 +18,13 @@ def tiles(app):
     return [tile.value for tile in app.metric]
 
 
+def table(app, name):
+    assert not app.exception
+    # position on the page; the drill-down shows its orders in place of its groups
+    position = {"steps": 1, "drill_down": 2, "orders": 2, "effects": 3}[name]
+    return app.dataframe[position].value.values.tolist()
+
+
 def test_dashboard_file_is_the_latest_build(out):
     committed = pd.read_parquet(ROOT / "data/clean/dashboard.parquet")
     pd.testing.assert_frame_equal(committed, pd.read_parquet(out / "dashboard.parquet"))
@@ -52,3 +59,69 @@ def test_all_four_filters_together(app):
     app.multiselect(key="experiment_group").select("control")
     app.run()
     assert tiles(app)[:6] == ["1,194", "Rs 0.56M", "Rs 471.90", "Rs -39.14", "56.72%", "79.23%"]
+
+
+def test_drill_down_starts_with_the_cities(app):
+    # orders, GMV, average order value, margin before and after store cost, repeat rate, on-time
+    assert table(app, "drill_down") == [
+        ["Bengaluru", 10070, 4806626.25, 477.32, 49.39, -1.77, 85.95, 80.26],
+        ["Gurugram", 5239, 2469618.56, 471.39, 47.68, -50.65, 85.85, 79.92],
+        ["Hyderabad", 5061, 2420228.80, 478.21, 49.65, -52.14, 84.68, 80.08],
+        ["Mumbai", 8973, 4243680.65, 472.94, 48.01, -9.41, 85.96, 80.73],
+    ]
+
+
+def test_drill_down_from_city_to_store_to_hour_to_orders(app):
+    app.selectbox(key="drill_city").select("Hyderabad").run()
+    assert table(app, "drill_down") == [
+        ["SHYD00", 1260, 591525.36, 469.46, 48.40, -53.82, 33.22, 78.57],
+        ["SHYD01", 1263, 603621.90, 477.93, 49.67, -52.31, 33.45, 79.89],
+        ["SHYD02", 1240, 594102.40, 479.11, 49.82, -54.05, 36.95, 81.13],
+        ["SHYD03", 1298, 630979.14, 486.12, 50.70, -48.53, 34.89, 80.74],
+    ]
+    app.selectbox(key="drill_store_id").select("SHYD00").run()
+    assert table(app, "drill_down") == [
+        ["00:00", 550, 260809.27, 474.20, 49.71, -52.36, 16.70, 78.91],
+        ["01:00", 367, 168255.22, 458.46, 45.25, -57.69, 10.27, 77.11],
+        ["02:00", 238, 113399.68, 476.47, 50.98, -50.83, 7.27, 79.41],
+        ["03:00", 105, 49061.19, 467.25, 46.68, -54.73, 2.94, 80.00],
+    ]
+    app.selectbox(key="drill_hour").select("03:00").run()
+    orders = table(app, "orders")
+    assert len(orders) == 105
+    assert orders[0][0] == "O0167899"
+
+
+def test_drill_down_follows_the_filters(app):
+    app.selectbox(key="drill_city").select("Hyderabad").run()
+    app.multiselect(key="city").select("Gurugram").run()
+    assert [row[:2] for row in table(app, "drill_down")] == [["Gurugram", 5239]]
+
+
+def test_drill_down_can_show_day_orders(app):
+    app.radio(key="drill_period").set_value("day").run()
+    assert sum(row[1] for row in table(app, "drill_down")) == 144_383
+
+
+def test_drill_down_says_when_there_is_nothing_to_show(app):
+    app.multiselect(key="hour_band").select("12:00-17:00").run()
+    assert [box.value for box in app.info] == ["No night orders in this selection."] * 2  # one for the tiles, one here
+
+
+def test_margin_steps_follow_the_filters(app):
+    assert [row[1:] for row in table(app, "steps")] == [
+        [475.08, 575.30], [10.84, 11.73], [11.58, 15.00], [113.71, 138.99], [58.00, 34.81],
+        [7.00, 7.00], [48.71, 97.17], [70.23, 0.00], [-21.52, 97.17],
+    ]
+    app.multiselect(key="city").select("Gurugram")
+    app.slider(key="weeks").set_value((5, 8))
+    app.run()
+    night = [row[1] for row in table(app, "steps")]
+    assert night[:3] + night[4:] == [471.67, 11.26, 11.63, 58.00, 7.00, 47.92, 100.35, -52.43]
+
+
+def test_experiment_ignores_the_filters(app):
+    everyone = table(app, "effects")
+    assert everyone[1] == ["night orders per user", 0.7467, 0.6501, 0.0966, 0.0670, 0.1262, 14.85, 0]
+    app.multiselect(key="city").select("Gurugram").run()
+    assert table(app, "effects") == everyone
