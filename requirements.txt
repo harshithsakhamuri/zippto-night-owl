@@ -2,3 +2,4 @@ duckdb==2.0.1
 pandas
 pyarrow
 pytest
+streamlit==1.68.0

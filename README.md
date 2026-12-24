@@ -12,6 +12,11 @@ Free night delivery made it worse. It brought 14.85% more night orders and cut t
 2. `pip install -r requirements.txt`
 3. `python build.py` rebuilds everything in `data/clean/`
 4. `python -m pytest -q` checks the results
+5. `streamlit run app.py` opens the dashboard
+
+## Dashboard
+
+[app.py](app.py) shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day. Filter by city, hour band, week and experiment group; every figure follows the filters. It reads `data/clean/dashboard.parquet`, so it does not need the raw data.
 
 ## Data quality
 

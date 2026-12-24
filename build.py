@@ -19,7 +19,7 @@ def build(out_dir):
         for name in ["orders", "customers", "cost_rider_by_hour", "experiment_assignment"]:
             con.register(f"raw_{name}", pd.read_csv(raw.open(f"{name}.csv")))
         con.register("raw_cost_sheet", pd.DataFrame([json.load(raw.open("cost_sheet.json"))]))
-    for name in ["01_clean", "02_margins", "04_experiment", "05_bonus"]:
+    for name in ["01_clean", "02_margins", "04_experiment", "05_bonus", "06_dashboard"]:
         con.execute((ROOT / f"sql/{name}.sql").read_text())
     answers = []
     for block in (ROOT / "sql/03_answers.sql").read_text().split("-- Q")[1:]:
@@ -27,7 +27,8 @@ def build(out_dir):
         rows = con.execute(query).fetchall()
         answers.append([question, "; ".join(" ".join(map(str, row)) for row in rows), query])
     out_dir.mkdir(exist_ok=True)
-    con.sql("select * from orders order by order_id").write_parquet(out_dir / "orders.parquet")
+    for table in ["orders", "dashboard"]:
+        con.sql(f"select * from {table} order by order_id").write_parquet(out_dir / f"{table}.parquet")
     for table, order in [
         ("data_quality", "step"),
         ("margins", "period desc, hour_band, city"),
