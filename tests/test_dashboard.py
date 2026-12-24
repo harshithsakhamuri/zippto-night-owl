@@ -1,4 +1,5 @@
 """Checks on the dashboard. Expected figures come from a separate pandas pass over the raw file, not from the SQL."""
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -125,3 +126,13 @@ def test_experiment_ignores_the_filters(app):
     assert everyone[1] == ["night orders per user", 0.7467, 0.6501, 0.0966, 0.0670, 0.1262, 14.85, 0]
     app.multiselect(key="city").select("Gurugram").run()
     assert table(app, "effects") == everyone
+
+
+def test_every_column_has_a_label(app):
+    app.selectbox(key="drill_city").select("Hyderabad").run()
+    app.selectbox(key="drill_store_id").select("SHYD00").run()
+    groups = app.dataframe[2]
+    app.selectbox(key="drill_hour").select("03:00").run()
+    for shown in [*app.dataframe, groups]:
+        config = json.loads(shown.proto.columns)
+        assert all(config.get(column, {}).get("label") for column in shown.value.columns), list(shown.value.columns)

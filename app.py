@@ -22,11 +22,50 @@ STEPS = {
 }
 COLOURS = {"night": "#257de0", "day": "#f47230"}
 
+
+def number(label, decimals=2):
+    return st.column_config.NumberColumn(label, format=f"%,.{decimals}f")
+
+
+# The heading of every column in every table on the page.
+COLUMNS = LEVELS | {
+    "step": "Step",
+    "night": number("Night"),
+    "day": number("Day"),
+    "week": "Week",
+    "period": "Period",
+    "orders": number("Orders", 0),
+    "order_id": "Order",
+    "created_ist": st.column_config.DatetimeColumn("Placed at, IST", format="D MMM YYYY, HH:mm"),
+    "customer_id": "Customer",
+    "gmv": number("GMV, Rs"),
+    "discount": number("Discount, Rs"),
+    "delivery_fee": number("Delivery fee, Rs"),
+    "order_value": number("Average order value, Rs"),
+    "margin_before_store": number("Margin before store cost, Rs"),
+    "store_cost": number("Store cost, Rs"),
+    "margin": number("Margin, Rs"),
+    "repeat_rate": number("Repeat rate, %"),
+    "on_time": "On-time",
+    "metric": "Metric",
+    "free_delivery": number("Free delivery", 4),
+    "control": number("Control", 4),
+    "difference": number("Difference", 4),
+    "ci_low": number("95% interval, low", 4),
+    "ci_high": number("95% interval, high", 4),
+    "lift_pct": number("Lift, %"),
+    "p_value": number("p-value", 4),
+}
+
 st.set_page_config("Zippto Night Owl", layout="wide")
 st.title("Do midnight-to-4 AM orders make or lose money?")
 st.caption("Delivered orders from 28 September to 22 November 2026, the 8 weeks since night delivery launched. Times are IST.")
 
 con = duckdb.connect()
+
+
+def show(table):
+    st.dataframe(table, hide_index=True, column_config=COLUMNS)
 
 
 def choices(column):
@@ -114,7 +153,7 @@ with week_tab:
             width="stretch",
         )
     with st.expander("The weekly figures as a table"):
-        st.dataframe(weekly, hide_index=True)
+        show(weekly)
 
 with margin_tab:
     places = st.columns(2)
@@ -122,16 +161,9 @@ with margin_tab:
     steps = con.execute(
         f"select period, round(avg(columns({list(STEPS)})), 2) from picked group by period order by period desc"
     ).df().set_index("period").T.rename(STEPS).reset_index(names="step")
-    places[0].dataframe(
-        steps,
-        hide_index=True,
-        column_config={
-            "step": "Step",
-            "night": st.column_config.NumberColumn("Night", format="%.2f"),
-            "day": st.column_config.NumberColumn("Day", format="%.2f"),
-        },
-    )
-    places[0].caption("Net revenue is 22% of (GMV - discount) plus the delivery fee.")
+    with places[0]:
+        show(steps)
+        st.caption("Net revenue is 22% of (GMV - discount) plus the delivery fee.")
     places[1].subheader("Margin per order by hour band and city, Rs")
     bands = con.execute("select hour_band, city, round(avg(margin), 2) as margin from picked group by hour_band, city").df()
     cells = alt.Chart(bands).encode(
@@ -167,31 +199,17 @@ with drill_tab:
             tooltip=[level, alt.Tooltip("orders", format=","), "margin_before_store", "margin"],
         )
         st.altair_chart(bars.mark_bar(size=18, color=COLOURS[period]), width="stretch", height=70 + 32 * len(groups))
-        st.dataframe(
-            groups,
-            hide_index=True,
-            column_config={
-                level: LEVELS[level],
-                "orders": st.column_config.NumberColumn("Orders", format="localized"),
-                "gmv": st.column_config.NumberColumn("GMV, Rs", format="localized"),
-                "order_value": st.column_config.NumberColumn("Average order value, Rs", format="%.2f"),
-                "margin_before_store": st.column_config.NumberColumn("Margin before store cost, Rs", format="%.2f"),
-                "margin": st.column_config.NumberColumn("Margin, Rs", format="%.2f"),
-                "repeat_rate": st.column_config.NumberColumn("Repeat rate, %", format="%.2f"),
-                "on_time": st.column_config.NumberColumn("On-time, %", format="%.2f"),
-            },
-        )
+        show(groups)
         st.caption("All orders of a store on one night share its cost equally, so compare hours by the margin before store cost.")
     else:
-        st.dataframe(
+        show(
             con.execute(
                 """
                 select order_id, created_ist, customer_id, gmv, discount, delivery_fee,
                     round(margin_before_store, 2) as margin_before_store, round(store_cost, 2) as store_cost, round(margin, 2) as margin, on_time
                 from drilled order by created_ist
                 """
-            ).df(),
-            hide_index=True,
+            ).df()
         )
 
 with experiment_tab:
@@ -215,17 +233,4 @@ with experiment_tab:
     st.caption("In the tables below, a p-value of 0 means less than 0.0001.")
     for section, title in [("effect", "What free delivery changed"), ("randomisation", "Was the split fair? Group sizes, users before launch, and the night fee paid")]:
         st.subheader(title)
-        st.dataframe(
-            experiment[experiment.section == section].reset_index().drop(columns=["line", "section"]),
-            hide_index=True,
-            column_config={
-                "metric": "Metric",
-                "free_delivery": "Free delivery",
-                "control": "Control",
-                "difference": "Difference",
-                "ci_low": "95% interval, low",
-                "ci_high": "95% interval, high",
-                "lift_pct": "Lift, %",
-                "p_value": "p-value",
-            },
-        )
+        show(experiment[experiment.section == section].reset_index().drop(columns=["line", "section"]))

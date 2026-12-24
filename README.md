@@ -6,6 +6,8 @@ Do Zippto's midnight-to-4 AM orders make or lose money? India AI Open Round 2, D
 
 Free night delivery made it worse. It brought 14.85% more night orders and cut the night margin per user (before store cost) by 30.96%. By weeks 7 and 8 the extra orders had faded to nothing measurable.
 
+**[Open the dashboard](https://zippto-night-orders.streamlit.app/)**
+
 ## Run it
 
 1. Put the dataset zip from the challenge page in `data/raw/`, named `1797833337810-zippto_night_owl_v1.1.zip`. The raw data is not in this repo.
@@ -15,6 +17,8 @@ Free night delivery made it worse. It brought 14.85% more night orders and cut t
 5. `streamlit run app.py` opens the dashboard
 
 ## Dashboard
+
+**Live at [zippto-night-orders.streamlit.app](https://zippto-night-orders.streamlit.app/)**, no login needed.
 
 [app.py](app.py) shows orders, GMV, average order value, margin per order, repeat rate and on-time %, for night and for day. Filter by city, hour band, week and experiment group; the figures follow the filters. Tabs below show the weekly trend, the margin build-up, a drill-down from city to store to hour to single orders, and the experiment, which always covers all users and weeks. It reads only `data/clean/`, so it does not need the raw data.
 
