@@ -1,6 +1,7 @@
 """Checks on the experiment. Expected figures come from a separate pandas pass over the raw file, not from the SQL."""
 import zipfile
 
+import duckdb
 import numpy as np
 import pandas as pd
 import pytest
@@ -14,7 +15,7 @@ def experiment(out):
 
 
 def test_one_row_per_metric(experiment):
-    assert len(experiment) == 32
+    assert len(experiment) == 34
 
 
 # Each line: free delivery, control, difference, 95% interval (low, high), lift %, p-value
@@ -39,6 +40,7 @@ def test_one_row_per_metric(experiment):
     ("night margin per user before store cost", [27.8211, 40.2984, -12.4774, -14.1554, -10.7993, -30.96, 0]),
     ("night and day margin per user before store cost", [364.3706, 371.8357, -7.465, -13.772, -1.158, -2.01, 0.0203]),
     ("day orders per user", [3.4539, 3.4213, 0.0326, -0.026, 0.0912, 0.95, 0.2752]),
+    ("on-time % of night orders", [80.3605, 80.2561, 0.1045, -0.8094, 1.0183, 0.13, 0.8227]),
     ("night orders per user, week 1", [0.1084, 0.0794, 0.029, 0.0222, 0.0358, 36.57, 0]),
     ("night orders per user, week 2", [0.1003, 0.0789, 0.0214, 0.0149, 0.028, 27.19, 0]),
     ("night orders per user, week 3", [0.0954, 0.0851, 0.0103, 0.0037, 0.0169, 12.05, 0.0023]),
@@ -51,13 +53,35 @@ def test_one_row_per_metric(experiment):
     ("night orders per user, weeks 7-8", [0.1722, 0.1661, 0.0061, -0.0038, 0.016, 3.67, 0.2287]),
     ("night margin per user before store cost, weeks 1-2", [7.8058, 9.7502, -1.9444, -2.6037, -1.2852, -19.94, 0]),
     ("night margin per user before store cost, weeks 7-8", [6.3564, 10.3576, -4.0012, -4.6381, -3.3643, -38.63, 0]),
+    ("ordered at night in both week 7 and week 8 %", [2.1945, 2.2007, -0.0062, -0.2867, 0.2742, -0.28, 0.9653]),
 ])
 def test_metric(experiment, metric, expected):
     columns = ["free_delivery", "control", "difference", "ci_low", "ci_high", "lift_pct", "p_value"]
     assert list(experiment.loc[metric, columns]) == expected
 
 
+@pytest.mark.parametrize("metric,expected", [
+    ("night orders per user", 6.51),
+    ("night orders per user, week 8", 10.67),
+    ("night orders per user, weeks 7-8", 8.53),
+    ("night margin per user before store cost", 5.95),
+])
+def test_smallest_lift_each_comparison_would_notice(experiment, metric, expected):
+    assert experiment.smallest_lift_pct[metric] == expected
+
+
+def test_why_free_delivery_lost_money(out):
+    # Rs per user, and for all 21,098 users who had it
+    assert pd.read_csv(out / "waiver_cost.csv").values.tolist() == [
+        [1, "delivery fees given up", -16.25, -342_911],
+        [2, "margin of the extra orders", 3.60, 75_917],
+        [3, "small differences in baskets and discounts", 0.18, 3_746],
+        [4, "change in night margin before store cost", -12.48, -263_248],
+    ]
+
+
 # Each line: metric, what it adds up, what it divides by
+@pytest.mark.skipif(not build.RAW_ZIP.exists(), reason="needs the raw data, which is not in the repo")
 @pytest.mark.parametrize("metric,top,bottom", [
     ("night orders per user", "orders", "users"),
     ("night margin per user before store cost", "margin", "users"),
@@ -65,7 +89,7 @@ def test_metric(experiment, metric, expected):
 ])
 def test_bootstrap_gives_the_same_interval(out, experiment, metric, top, bottom):
     """Draw the users of each group again 1,000 times: the middle 95% of the gaps should be the published interval."""
-    orders = pd.read_parquet(out / "orders.parquet")
+    orders = duckdb.read_parquet(out / "orders.parquet").df()
     night = orders[orders.is_night]
     margin = 0.22 * (night.gmv - night.discount) + night.delivery_fee - 58 - 7
     with zipfile.ZipFile(build.RAW_ZIP) as raw:

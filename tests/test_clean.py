@@ -1,11 +1,12 @@
 """Checks on the cleaned data. Expected counts come from a separate pandas pass over the raw file, not from the SQL."""
+import duckdb
 import pandas as pd
 import pytest
 
 
 @pytest.fixture(scope="session")
 def orders(out):
-    return pd.read_parquet(out / "orders.parquet")
+    return duckdb.read_parquet(out / "orders.parquet").df()
 
 
 @pytest.fixture(scope="session")
@@ -65,3 +66,22 @@ def test_data_quality_table(quality, issue, affected, before, after):
 
 def test_every_issue_has_a_fix(quality):
     assert quality.fix.notna().all()
+
+
+def test_the_fixes_hold_for_every_row(out):
+    checks = pd.read_csv(out / "cleaning_checks.csv").set_index("line")
+    assert checks.rows_checked.tolist() == checks.rows_passed.tolist() == [1_547, 10_005, 3_702, 29_343]
+
+
+@pytest.mark.parametrize("line,expected", [
+    # delivered orders, night orders before launch and since, night share %, margin per night order
+    (1, ["None, as published", 316_981, 0, 29_343, 16.89, -21.52]),
+    (2, ["UTC times read as IST", 316_981, 3_413, 23_876, 13.76, -34.11]),
+    (3, ["Duplicate rows kept", 320_442, 0, 29_673, 16.90, -20.73]),
+    (4, ["Only identical rows removed", 319_394, 0, 29_565, 16.89, -20.99]),
+    (5, ["Test orders kept", 317_851, 0, 29_422, 16.89, -21.61]),
+    (6, ["Cancelled orders kept", 325_642, 0, 30_596, 17.12, -18.67]),
+    (7, ["23 November, which has only refunds, counted as a night", 316_981, 0, 29_343, 16.89, -22.78]),
+])
+def test_what_each_cleaning_mistake_would_have_done(out, line, expected):
+    assert pd.read_csv(out / "cleaning_mistakes.csv").set_index("line").loc[line].tolist() == expected

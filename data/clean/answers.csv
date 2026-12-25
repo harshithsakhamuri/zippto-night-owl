@@ -32,7 +32,8 @@ select round(100 * avg((night_orders >= 2)::int), 2) from customers;"
 from since_launch
 group by period
 order by period desc;"
-10. How many duplicate order rows did you remove?,3702,select count(*) - (select count(*) from deduped) from raw_orders;
+10. How many duplicate order rows did you remove?,3702,"-- 17 of them are copies of test orders, so the count is 3,685 if test orders are dropped first.
+select count(*) - (select count(*) from deduped) from raw_orders;"
 11. How many raw rows have timestamps stamped in UTC?,102224,select count(*) from raw_orders where created_at like '%Z';
 "12. Experiment: how many night orders per assigned user did the free-delivery group and the control group place since launch, and what is the % lift?",free_delivery 0.7467; control 0.6501; lift % 14.85,"with users as (
     -- one row per assigned user; those who never ordered at night count as 0

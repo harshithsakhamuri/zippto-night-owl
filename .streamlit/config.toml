@@ -2,19 +2,22 @@
 toolbarMode = "minimal"
 
 [theme]
-base = "light"
-primaryColor = "#3d4fd1"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f3f4fb"
-textColor = "#171b3a"
-borderColor = "#b9bfdf"
-greenTextColor = "#0b7a4b"
-redTextColor = "#c02a37"
-font = "Anek Latin:https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..700&display=swap, sans-serif"
-headingFontSizes = ["2.6rem", "1.6rem", "1.25rem"]
+base = "dark"
+primaryColor = "#f2f2f2"
+backgroundColor = "#161616"
+secondaryBackgroundColor = "#222222"
+textColor = "#f2f2f2"
+borderColor = "#3a3a3a"
+violetColor = "#a78bfa"
+violetTextColor = "#c4b1ff"
+greenColor = "#a9f23c"
+greenTextColor = "#a9f23c"
+redTextColor = "#ff8f8f"
+font = "Chakra Petch:https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.5rem", "1.6rem", "1.15rem"]
 headingFontWeights = [700, 600, 600]
-metricValueFontSize = "1.75rem"
+metricValueFontSize = "1.6rem"
 metricValueFontWeight = 600
 baseRadius = "0.7rem"
 showWidgetBorder = true
-dataframeHeaderBackgroundColor = "#eceefa"
+dataframeHeaderBackgroundColor = "#222222"

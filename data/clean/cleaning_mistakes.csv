@@ -1,0 +1,8 @@
+line,mistake,delivered_orders,night_orders_before_launch,night_orders,night_share_pct,night_margin
+1,"None, as published",316981,0,29343,16.89,-21.52
+2,UTC times read as IST,316981,3413,23876,13.76,-34.11
+3,Duplicate rows kept,320442,0,29673,16.9,-20.73
+4,Only identical rows removed,319394,0,29565,16.89,-20.99
+5,Test orders kept,317851,0,29422,16.89,-21.61
+6,Cancelled orders kept,325642,0,30596,17.12,-18.67
+7,"23 November, which has only refunds, counted as a night",316981,0,29343,16.89,-22.78

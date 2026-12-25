@@ -1,0 +1,5 @@
+line,proof,rows_checked,rows_passed
+1,Entry logged by both systems: same second once the UTC stamp is fixed,1547,1547
+2,"Refund: finds its order once -R is removed, exactly 6 hours before it",10005,10005
+3,Duplicate removed: the same as the row kept in every column once city and time are fixed,3702,3702
+4,Night order: placed after the launch,29343,29343
