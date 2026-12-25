@@ -2,7 +2,15 @@
 toolbarMode = "minimal"
 
 [theme]
-base = "dark"
+font = "Chakra Petch:https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap, sans-serif"
+headingFontSizes = ["2.5rem", "1.6rem", "1.15rem"]
+headingFontWeights = [700, 600, 600]
+metricValueFontSize = "1.6rem"
+metricValueFontWeight = 600
+baseRadius = "0.7rem"
+showWidgetBorder = true
+
+[theme.dark]
 primaryColor = "#f2f2f2"
 backgroundColor = "#161616"
 secondaryBackgroundColor = "#222222"
@@ -13,11 +21,17 @@ violetTextColor = "#c4b1ff"
 greenColor = "#a9f23c"
 greenTextColor = "#a9f23c"
 redTextColor = "#ff8f8f"
-font = "Chakra Petch:https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap, sans-serif"
-headingFontSizes = ["2.5rem", "1.6rem", "1.15rem"]
-headingFontWeights = [700, 600, 600]
-metricValueFontSize = "1.6rem"
-metricValueFontWeight = 600
-baseRadius = "0.7rem"
-showWidgetBorder = true
 dataframeHeaderBackgroundColor = "#222222"
+
+[theme.light]
+primaryColor = "#1c1c1c"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f3f1"
+textColor = "#1c1c1c"
+borderColor = "#d4d4d0"
+violetColor = "#6d3fd9"
+violetTextColor = "#5f33c6"
+greenColor = "#4f8a00"
+greenTextColor = "#3f6f00"
+redTextColor = "#b3202e"
+dataframeHeaderBackgroundColor = "#f3f3f1"

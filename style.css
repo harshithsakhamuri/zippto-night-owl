@@ -1,15 +1,29 @@
 /* Streamlit gives a container with the key "tiles_night" the class st-key-tiles_night. */
-[data-testid="stApp"] { background: #050505; }
+/* light-dark(a, b) is a in the light theme and b in the dark one. */
+[data-testid="stApp"] { background: light-dark(#f3f3f1, #050505); }
 [data-testid="stMainBlockContainer"] { max-width: 1360px; padding-top: 2.5rem; }
 [data-testid="stHeader"] { background: transparent; }
 h1 { text-wrap: balance; }
 [data-testid="stCaptionContainer"] { opacity: 0.8; }
 
+/* The theme button, next to the title */
+.theme {
+  padding: 0.5rem 1rem;
+  border: 1px solid light-dark(#b5b5b0, #4a4a4a);
+  border-radius: 99px;
+  background: light-dark(#ffffff, #161616);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.theme:hover { border-color: currentColor; }
+.theme:focus-visible { outline: 3px solid currentColor; }
+
 /* Cards */
 .st-key-filters, [class*="st-key-panel"], .figure, [data-testid="stMetric"], [data-testid="stExpander"] details {
-  border: 1px solid #2b2b2b;
+  border: 1px solid light-dark(#dcdcd8, #2b2b2b);
   border-radius: 16px;
-  background: #161616;
+  background: light-dark(#ffffff, #161616);
 }
 .st-key-filters, [class*="st-key-panel"] { padding: 1rem 1.25rem; }
 
@@ -18,21 +32,21 @@ h1 { text-wrap: balance; }
 .figure { flex: 1 1 14rem; padding: 1rem 1.25rem; }
 .figure strong { display: block; font-size: 1.8rem; line-height: 1.35; }
 .figure b { font-weight: inherit; }
-.loss strong { color: #ff8f8f; }
-.profit strong { color: #a9f23c; }
+.loss strong { color: light-dark(#b3202e, #ff8f8f); }
+.profit strong { color: light-dark(#3f6f00, #a9f23c); }
 
 /* The overview: night and day margin, the cost of free delivery, and the plan that would fix it */
 .margins { display: grid; gap: 1rem; }
 .margins .figure { padding: 1rem 1.25rem; }
 .margins strong { font-size: 2.3rem; }
-.night strong { color: #c4b1ff; }
-.day strong { color: #a9f23c; }
+.night strong { color: light-dark(#5f33c6, #c4b1ff); }
+.day strong { color: light-dark(#3f6f00, #a9f23c); }
 .fix { border: 0; background: #a9f23c; color: #0d1a00; }
 .fix strong { font-size: 2.3rem; }
 .fix .line:first-of-type { margin-top: 0.75rem; }
 
 /* Lines with a name on the left and a number on the right */
-.line { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid #2b2b2b; font-variant-numeric: tabular-nums; }
+.line { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid light-dark(#dcdcd8, #2b2b2b); font-variant-numeric: tabular-nums; }
 .line b { text-align: right; }
 .fix .line { border-color: #7dbb21; }
 
@@ -56,8 +70,8 @@ h1 { text-wrap: balance; }
 [class*="st-key-open"] [data-testid="stElementContainer"]:has(.stButton) { position: absolute; inset: 0; width: 100% !important; }
 [class*="st-key-open"] .stButton, [class*="st-key-open"] button { width: 100%; height: 100%; }
 [class*="st-key-open"] button { opacity: 0; }
-[class*="st-key-open"]:hover .figure { border-color: #f2f2f2; }
-[class*="st-key-open"]:has(button:focus-visible) .figure { outline: 3px solid #f2f2f2; }
+[class*="st-key-open"]:hover .figure { border-color: light-dark(#1c1c1c, #f2f2f2); }
+[class*="st-key-open"]:has(button:focus-visible) .figure { outline: 3px solid light-dark(#1c1c1c, #f2f2f2); }
 
 /* A larger area to touch around the small question marks */
 [data-testid="stTooltipIcon"] button { position: relative; }
@@ -70,11 +84,11 @@ h1 { text-wrap: balance; }
   gap: 0.25rem;
   padding: 0.3rem;
   border-radius: 99px;
-  background: #161616;
+  background: light-dark(#ffffff, #161616);
 }
 [data-testid="stTabs"] [role="tab"] { padding: 0.4rem 1rem; border-radius: 99px; }
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: #f2f2f2; }
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] p { color: #111; }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] { background: light-dark(#1c1c1c, #f2f2f2); }
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p { color: light-dark(#ffffff, #111); }
 [data-testid="stTabs"] .react-aria-SelectionIndicator, [data-testid="stTabs"] [role="tablist"]::after { display: none; }
 
 /* Message when the filters leave no orders */

@@ -32,8 +32,16 @@ TRENDS = {
     "order_value": "Average order value, Rs",
     "on_time": "On-time, %",
 }
-COLOURS = {"night": "#a78bfa", "day": "#a9f23c"}
-WHITE, GREY = "#f2f2f2", "#8d8d8d"
+# The colours of the charts. Those of everything else are in style.css and .streamlit/config.toml.
+LIGHT = st.context.theme.type == "light"
+if LIGHT:
+    COLOURS = {"night": "#6d3fd9", "day": "#4f8a00"}
+    INK, GREY, RED, CARD, FORECAST = "#1c1c1c", "#8a8a8a", "#d6404d", "#ffffff", "#b9a3ef"
+    HEAT = ["#f2a3aa", "#ececec", "#a9d46a"]
+else:
+    COLOURS = {"night": "#a78bfa", "day": "#a9f23c"}
+    INK, GREY, RED, CARD, FORECAST = "#f2f2f2", "#8d8d8d", "#ff8f8f", "#161616", "#5a4b8a"
+    HEAT = ["#a63d4a", "#2e2e2e", "#4f7a14"]
 GROUPS = {"control": "Control", "free_delivery": "Free delivery"}
 OPEN_STORES = {"Bengaluru": 3, "Mumbai": 3, "Gurugram": 0, "Hyderabad": 0}  # the plan the What if tab starts with
 SHARED_COST = "All orders of a store on one night share its cost equally"
@@ -101,7 +109,10 @@ COLUMNS = LEVELS | {
 
 st.set_page_config("Zippto Night Owl", page_icon=":owl:", layout="wide")
 st.html(ROOT / "style.css")
-st.title("Do midnight-to-4 AM orders make or lose money?")
+with st.container(key="top", horizontal=True, vertical_alignment="center"):
+    st.title("Do midnight-to-4 AM orders make or lose money?")
+    other = "Dark" if LIGHT else "Light"
+    st.html(f'<button class="theme" data-theme="{other}">{other} theme</button><script>{(ROOT / "theme.js").read_text()}</script>', width="content", unsafe_allow_javascript=True)
 st.caption("Delivered orders from 28 September to 22 November 2026, the 8 weeks since night delivery launched. Times are IST.")
 
 con = duckdb.connect()
@@ -294,7 +305,7 @@ def show_night_costs():
     """Where the money of a night order goes, and which cities lose it."""
     costs, cities = st.columns(2)
     night = con.execute("select avg(net_revenue), avg(rider_cost), avg(packaging), avg(store_cost) from picked where period = 'night'").fetchone()
-    parts = list(zip(["Rider", "Packaging", "Night store"], night[1:], ["#f2f2f2", "#8d8d8d", "#ff8f8f"]))
+    parts = list(zip(["Rider", "Packaging", "Night store"], night[1:], [INK, GREY, RED]))
     bar = "".join(f'<i style="flex: {cost}; background: {colour}"></i>' for _, cost, colour in parts)
     names = name_lines((f'<i class="dot" style="background: {colour}"></i>{name}', f"Rs {cost:.2f}") for name, cost, colour in parts)
     costs.html(figure("A night order earns", f"Rs {night[0]:.2f}", f'and costs Rs {sum(night[1:]):.2f}<div class="costs">{bar}</div>{names}'))
@@ -349,7 +360,7 @@ with week_tab:
             x=week_axis,
             tooltip=[alt.Tooltip("week", title="Week")] + [alt.Tooltip(period, title=period.capitalize(), format=",") for period in both.columns[1:]],
         )
-        zero = alt.Chart().mark_rule(color=WHITE).encode(y=alt.datum(0))
+        zero = alt.Chart().mark_rule(color=INK).encode(y=alt.datum(0))
         st.altair_chart(lines + zero + blocks, height=340)
     with st.expander("The weekly figures as a table"):
         show(weekly, "by_week")
@@ -383,7 +394,7 @@ with margin_tab:
                     x2="end",
                     color=alt.condition(alt.FieldOneOfPredicate("step", ["Net revenue", "Margin"]), alt.value(COLOURS[row.period]), alt.value(GREY)),
                 )
-                + chart.mark_text(align="left", dx=6, fontSize=13, color=WHITE).encode(x="label_at", text=alt.Text("amount", format="+.2f")),
+                + chart.mark_text(align="left", dx=6, fontSize=13, color=INK).encode(x="label_at", text=alt.Text("amount", format="+.2f")),
                 height=260,
             )
         st.caption("Net revenue is 22% of (GMV - discount) plus the delivery fee. Grey bars are costs.")
@@ -398,9 +409,9 @@ with margin_tab:
             tooltip=[alt.Tooltip("hour_band", title="Hour band"), alt.Tooltip("city", title="City"), alt.Tooltip("margin", title="Margin, Rs", format=".2f")],
         )
         st.altair_chart(
-            cells.mark_rect(stroke="#161616", strokeWidth=3).encode(
-                color=alt.Color("margin", scale=alt.Scale(domain=[-100, 0, 100], range=["#a63d4a", "#2e2e2e", "#4f7a14"], clamp=True), legend=None)
-            ) + cells.mark_text(color=WHITE, fontSize=14).encode(text=alt.Text("margin", format=".2f")),
+            cells.mark_rect(stroke=CARD, strokeWidth=3).encode(
+                color=alt.Color("margin", scale=alt.Scale(domain=[-100, 0, 100], range=HEAT, clamp=True), legend=None)
+            ) + cells.mark_text(color=INK, fontSize=14).encode(text=alt.Text("margin", format=".2f")),
             height=330,
         )
         st.caption("Red loses money, green makes money. No orders were placed between 04:00 and 06:00.")
@@ -471,7 +482,7 @@ with experiment_tab:
         st.altair_chart(
             base.mark_rule(strokeWidth=2.5, color=COLOURS["night"]).encode(y=alt.Y("ci_low", title=None), y2="ci_high")
             + base.mark_point(size=110, filled=True, opacity=1, color=COLOURS["night"]).encode(y="difference")
-            + alt.Chart().mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=WHITE).encode(y=alt.datum(0))
+            + alt.Chart().mark_rule(strokeDash=[6, 4], strokeWidth=1.5, color=INK).encode(y=alt.datum(0))
         )
         st.caption("Free delivery minus control, with 95% intervals. An interval that reaches the dashed zero line means the extra orders could be chance.")
         early, late = experiment.lift_pct["night orders per user, weeks 1-2"], experiment.lift_pct["night orders per user, weeks 7-8"]
@@ -541,11 +552,11 @@ def show_plan():
         )
         st.altair_chart(
             bars.mark_bar(size=24, cornerRadius=4, color=COLOURS["night"]).encode(x=alt.X("orders_per_store_night", title=None, axis=alt.Axis(tickCount=6)))
-            + bars.mark_tick(size=44, thickness=3, color=WHITE).encode(x="break_even"),
+            + bars.mark_tick(size=44, thickness=3, color=INK).encode(x="break_even"),
             height=250,
         )
         busiest = con.execute("select max(orders) from (select count(*) as orders from orders where period = 'night' group by store_id, created_ist::date)").fetchone()[0]
-        st.caption(f"The white line is what a store needs to cover its cost of a night after refunds. The most orders any store has handled in one night is {busiest}.")
+        st.caption(f"The thin line is what a store needs to cover its cost of a night after refunds. The most orders any store has handled in one night is {busiest}.")
     st.caption(
         "The stores with the fewest night orders close first. Orders that do not move are lost. "
         "Rs 25 for all assumes that every user would order like the control group, which paid it. Zippto carries only 22% of refunds and discounts, as in the cost sheet. The intervals cover chance only, not these assumptions."
@@ -568,14 +579,14 @@ def show_forecast():
         st.altair_chart(
             bars.mark_bar(cornerRadius=4, width=alt.RelativeBandSize(0.6)).encode(
                 y=alt.Y("orders", title=None),
-                color=alt.Color("kind", scale=alt.Scale(range=[COLOURS["night"], "#5a4b8a"]), legend=alt.Legend(title=None, orient="top", labelExpr="datum.label == 'actual' ? 'Actual' : 'Forecast'")),
+                color=alt.Color("kind", scale=alt.Scale(range=[COLOURS["night"], FORECAST]), legend=alt.Legend(title=None, orient="top", labelExpr="datum.label == 'actual' ? 'Actual' : 'Forecast'")),
             )
-            + bars.mark_rule(strokeWidth=2, color=WHITE).encode(y="low", y2="high"),
+            + bars.mark_rule(strokeWidth=2, color=INK).encode(y="low", y2="high"),
             height=320,
         )
         st.caption(
             f"About {coming.orders.iloc[0]:,.0f} orders a week, {coming.orders.sum():,.0f} in all, if stores and fees stay as they are. "
-            "The forecast is the average of weeks 5 to 8. The white lines show the largest miss when weeks 1 to 4 forecast weeks 5 to 8 the same way."
+            "The forecast is the average of weeks 5 to 8. The thin lines show the largest miss when weeks 1 to 4 forecast weeks 5 to 8 the same way."
         )
     with st.expander("The weeks as a table"):
         show(weeks[["starts", "kind", "orders", "low", "high"]], "forecast")
@@ -670,7 +681,7 @@ def show_answer():
                 bars.mark_bar(cornerRadius=4).encode(
                     x=alt.X(metric, title=None, axis=None, scale=alt.Scale(domain=[left, right + 0.4 * (right - left)], nice=False)), color=period_colour(found)
                 )
-                + bars.mark_text(align="left", dx=6, color=WHITE).encode(x="label_at", text="shown"),
+                + bars.mark_text(align="left", dx=6, color=INK).encode(x="label_at", text="shown"),
                 height=80 + 26 * len(found),
             )
         with st.expander("The SQL behind this answer"):

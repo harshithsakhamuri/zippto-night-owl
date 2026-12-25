@@ -1,11 +1,13 @@
 """Checks on the dashboard. Expected figures come from a separate pandas pass over the raw file, not from the SQL."""
 import json
 import re
+import tomllib
 from pathlib import Path
 
 import duckdb
 import pandas as pd
 import pytest
+from streamlit.runtime.context import ContextProxy, StreamlitTheme
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).parent.parent
@@ -332,3 +334,41 @@ def test_ask_answers_a_follow_up(app):
 def test_repeat_rate_is_shown_next_to_chance(app):
     assert cards(app)["Ordered 2 or more times"][0] == "85.72%"
     assert cards(app)["Expected by chance"][0] == "85.68%"
+
+
+def colours(app):
+    """Every colour the page sets itself, in its charts and in its HTML."""
+    assert not app.exception
+    page = [chart.proto.spec for chart in app.get("vega_lite_chart")] + [html.proto.body for html in app.get("html") if "<style>" not in html.proto.body]
+    return set(re.findall("#[0-9a-f]{6}", " ".join(page)))
+
+
+def test_light_theme_changes_the_colours_but_no_figure(app, monkeypatch):
+    monkeypatch.setattr(ContextProxy, "theme", StreamlitTheme({"type": "light"}))
+    light = AppTest.from_file(ROOT / "app.py", default_timeout=30).run()
+    assert tiles(light) == tiles(app)
+    assert {"#a78bfa", "#a9f23c", "#f2f2f2"} <= colours(app)
+    assert not colours(light) & colours(app)
+
+
+def test_theme_button_offers_the_other_theme(app, monkeypatch):
+    def button(page):
+        return next(html.proto.body for html in page.get("html") if 'class="theme"' in html.proto.body)
+
+    assert 'data-theme="Light"' in button(app)
+    monkeypatch.setattr(ContextProxy, "theme", StreamlitTheme({"type": "light"}))
+    assert 'data-theme="Dark"' in button(AppTest.from_file(ROOT / "app.py", default_timeout=30).run())
+
+
+def test_text_can_be_read_in_both_themes():
+    def brightness(colour):
+        parts = [int(colour[place : place + 2], 16) / 255 for place in (1, 3, 5)]
+        return sum(weight * (part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4) for weight, part in zip([0.2126, 0.7152, 0.0722], parts))
+
+    theme = tomllib.loads((ROOT / ".streamlit/config.toml").read_text())["theme"]
+    assert theme["light"].keys() == theme["dark"].keys()
+    for name in ["light", "dark"]:
+        for text in ["textColor", "violetTextColor", "greenTextColor", "redTextColor"]:
+            for background in ["backgroundColor", "secondaryBackgroundColor"]:
+                darker, brighter = sorted([brightness(theme[name][text]), brightness(theme[name][background])])
+                assert (brighter + 0.05) / (darker + 0.05) >= 4.5, (name, text, background)
