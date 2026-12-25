@@ -43,3 +43,15 @@ def test_day_build_up(margins):
 def test_margin_by_hour_band_and_city(margins, period, hour_band, expected):
     row = margins.margin.loc[period, hour_band]
     assert list(row[["Bengaluru", "Mumbai", "Gurugram", "Hyderabad", "all"]]) == expected
+
+
+@pytest.mark.parametrize("city,expected", [
+    # store-nights, those at a loss, earned per store-night; then now and needed: orders (and % more), order value, delivery fee
+    ("Bengaluru", [224, 126, 2220.47, 44.96, 46.57, 3.6, 477.32, 485.36, 11.75, 13.51]),
+    ("Mumbai", [224, 182, 1923.12, 40.06, 47.91, 19.6, 472.94, 515.70, 11.33, 20.74]),
+    ("Gurugram", [224, 224, 1115.27, 23.39, 48.23, 106.2, 471.39, 701.64, 11.38, 62.04]),
+    ("Hyderabad", [224, 223, 1121.89, 22.59, 46.32, 105.0, 478.21, 715.23, 11.89, 64.03]),
+    ("all", [896, 755, 1595.19, 32.75, 47.22, 44.2, 475.08, 572.90, 11.58, 33.10]),
+])
+def test_break_even(out, city, expected):
+    assert pd.read_csv(out / "break_even.csv").set_index("city").loc[city].tolist() == expected

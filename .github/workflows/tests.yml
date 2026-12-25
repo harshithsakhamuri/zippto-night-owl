@@ -1,0 +1,18 @@
+name: Tests
+on: push
+env:
+  DATASET: 1797833337810-zippto_night_owl_v1.1.zip
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      # With the organisers' raw data in place, the tests rebuild everything instead of reading the committed results.
+      - run: |
+          curl --fail --silent --show-error --create-dirs --output "data/raw/$DATASET" "https://d2ufls9ug2ki79.cloudfront.net/uploaded/$DATASET"
+          echo "51695f151f550dbf3268389acac242c2fae7973002977125c353b34df342946e  data/raw/$DATASET" | sha256sum --check
+      - run: python -m pytest -q

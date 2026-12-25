@@ -49,3 +49,29 @@ select
     round(avg(margin_after_refunds), 2) as margin_after_refunds
 from since_launch
 group by period, cube (hour_band, city);
+
+-- What would nights need to pay for their stores? One row per store and night first: each has to earn its store cost.
+-- Every "needed" is the level that would do it alone, with everything else as it was.
+create table break_even as
+with store_nights as (
+    select city, count(*) as orders, sum(gmv) as gmv, sum(delivery_fee) as fees,
+        sum(margin_before_store) as earned, sum(store_cost) as store_cost, sum(margin) as margin
+    from since_launch
+    where is_night
+    group by city, store_id, created_ist::date
+)
+select
+    coalesce(city, 'all') as city,
+    count(*) as store_nights,
+    count(*) filter (where margin < 0) as nights_at_a_loss,
+    round(avg(earned), 2) as earned_per_store_night,
+    round(avg(orders), 2) as orders_per_store_night,
+    round(avg(orders) * sum(store_cost) / sum(earned), 2) as orders_needed,
+    round(100 * (sum(store_cost) / sum(earned) - 1), 1) as more_orders_pct,
+    round(sum(gmv) / sum(orders), 2) as order_value,
+    round((sum(gmv) - sum(margin) / any_value(gross_margin_on_goods)) / sum(orders), 2) as order_value_needed,
+    round(sum(fees) / sum(orders), 2) as delivery_fee,
+    round((sum(fees) - sum(margin)) / sum(orders), 2) as delivery_fee_needed
+from store_nights
+cross join raw_cost_sheet
+group by cube (city);

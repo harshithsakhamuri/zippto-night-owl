@@ -1,0 +1,26 @@
+name: Keep the dashboard awake
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      # Streamlit puts a page to sleep after about 12 hours without a visit from a real browser.
+      - shell: python
+        run: |
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              page = p.chromium.launch(channel="chrome").new_page()
+              page.goto("https://zippto-night-orders.streamlit.app/")
+              page.wait_for_timeout(20_000)
+              wake_up = page.get_by_role("button", name="get this app back up")
+              if wake_up.count():
+                  wake_up.click()
+              page.frame_locator('iframe[title="streamlitApp"]').get_by_role("heading", name="Do midnight-to-4 AM orders").wait_for(timeout=300_000)

@@ -80,6 +80,23 @@ def test_why_free_delivery_lost_money(out):
     ]
 
 
+@pytest.mark.parametrize("orders,delivery,expected", [
+    # orders, average order value, margin per order before and after store cost, margin of all of them
+    ("basket under Rs 300", "free", [3_371, 237.38, -14.27, -85.18, -287_134]),
+    ("basket under Rs 300", "Rs 25", [2_930, 237.61, 10.83, -59.16, -173_345]),
+    ("basket of Rs 300 or more", "free", [12_383, 540.37, 51.29, -18.69, -231_388]),
+    ("basket of Rs 300 or more", "Rs 25", [10_659, 539.67, 76.05, 5.66, 60_353]),
+    ("with the NIGHT15 code", "free", [2_837, 469.32, 25.15, -45.24, -128_352]),
+    ("with the NIGHT15 code", "Rs 25", [2_480, 475.78, 51.44, -18.80, -46_621]),
+    ("without a code", "free", [12_917, 476.90, 39.92, -30.21, -390_170]),
+    ("without a code", "Rs 25", [11_109, 474.27, 64.34, -5.97, -66_371]),
+])
+def test_which_night_orders_lose_the_most(out, orders, delivery, expected):
+    types = pd.read_csv(out / "night_order_types.csv")
+    assert len(types) == 8
+    assert types.set_index(["type", "delivery"]).loc[(orders, delivery)].tolist() == expected
+
+
 # Each line: metric, what it adds up, what it divides by
 @pytest.mark.skipif(not build.RAW_ZIP.exists(), reason="needs the raw data, which is not in the repo")
 @pytest.mark.parametrize("metric,top,bottom", [

@@ -11,6 +11,68 @@ select
 from assigned_users
 group by customers;
 
+-- Is the repeat rate a habit? If orders came at random, at one steady rate for all night customers, some would still order twice.
+-- by_chance is that share for the same number of orders each (a Poisson distribution without its zeros).
+create table repeat_rate as
+with recursive night_customers as (
+    select
+        coalesce(experiment_group, 'all') as experiment_group,
+        count(*) as night_customers,
+        avg(night_orders) as orders_each,
+        avg((night_orders >= 2)::int) as repeat_rate
+    from assigned_users
+    where night_orders > 0
+    group by cube (experiment_group)
+),
+-- orders_each leaves out users with no night order, so the rate behind it is lower. 50 rounds of correcting it settle on that rate.
+rates as (
+    select experiment_group, orders_each, orders_each as rate, 1 as round
+    from night_customers
+    union all
+    select experiment_group, orders_each, orders_each * (1 - exp(-rate)), round + 1
+    from rates
+    where round < 50
+)
+select
+    experiment_group,
+    night_customers,
+    round(n.orders_each, 4) as orders_each,
+    round(100 * repeat_rate, 2) as repeat_rate,
+    round(100 * (1 - rate * exp(-rate) / (1 - exp(-rate))), 2) as by_chance
+from night_customers n
+join rates r using (experiment_group)
+where r.round = 50;
+
+-- Did nights take orders from the day? Day orders per store and day, in stores that open at night and in stores that do not,
+-- over the 56 days before and since launch.
+create table store_day_orders as
+with per_store as (
+    select
+        night_enabled,
+        count(*) filter (where created_ist < '2026-09-28') / 56 as before,
+        count(*) filter (where created_ist >= '2026-09-28') / 56 as since
+    from orders
+    join raw_stores using (store_id)
+    where not is_night
+    group by store_id, night_enabled
+),
+changes as (
+    select night_enabled, count(*) as number, avg(before) as before, avg(since) as since,
+        avg(since - before) as change, var_samp(since - before) / count(*) as variance
+    from per_store
+    group by night_enabled
+)
+select
+    if(night_enabled, 'open at night', 'closed at night') as stores,
+    number,
+    round(before, 2) as day_orders_before,
+    round(since, 2) as day_orders_since,
+    round(change, 2) as change,
+    round(sum(if(night_enabled, change, -change)) over (), 2) as gap,
+    -- 2.06 standard errors instead of 1.96, because there are only 28 stores.
+    round(2.06 * sqrt(sum(variance) over ()), 2) as margin_of_error
+from changes;
+
 -- 2. How many night orders will the next 4 weeks bring? First, the orders of each week so far.
 create table night_weeks as
 select week, coalesce(city, 'all') as city, count(*) as orders

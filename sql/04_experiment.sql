@@ -18,6 +18,8 @@ select
     sum(if(s.is_night and s.week <= 2, s.margin_before_store, 0)) as night_margin_weeks_1_2,
     sum(if(s.is_night and s.week >= 7, s.margin_before_store, 0)) as night_margin_weeks_7_8,
     sum(if(s.is_night, s.margin, 0)) as night_margin,
+    count(*) filter (where s.is_night and s.delivered_minutes <= s.promised_minutes) as night_on_time,
+    count(distinct s.week) filter (where s.is_night and s.week >= 7) as night_weeks_7_8,
     sum(if(not s.is_night, s.margin, 0)) as day_margin,
     count(*) filter (where not s.is_night) as day_orders
 from raw_experiment_assignment a
@@ -57,14 +59,16 @@ cross join lateral (values
     (18, 'effect', 'night margin per user before store cost', night_margin_before_store, 1),
     (19, 'effect', 'night and day margin per user before store cost', night_margin_before_store + day_margin, 1),
     (20, 'effect', 'day orders per user', day_orders, 1),
-    (29, 'novelty', 'night orders per user, weeks 1-2', night_orders_weeks_1_2, 1),
-    (30, 'novelty', 'night orders per user, weeks 7-8', night_orders_weeks_7_8, 1),
-    (31, 'novelty', 'night margin per user before store cost, weeks 1-2', night_margin_weeks_1_2, 1),
-    (32, 'novelty', 'night margin per user before store cost, weeks 7-8', night_margin_weeks_7_8, 1)
+    (21, 'effect', 'on-time % of night orders', 100 * night_on_time, night_orders),
+    (30, 'novelty', 'night orders per user, weeks 1-2', night_orders_weeks_1_2, 1),
+    (31, 'novelty', 'night orders per user, weeks 7-8', night_orders_weeks_7_8, 1),
+    (32, 'novelty', 'night margin per user before store cost, weeks 1-2', night_margin_weeks_1_2, 1),
+    (33, 'novelty', 'night margin per user before store cost, weeks 7-8', night_margin_weeks_7_8, 1),
+    (34, 'novelty', 'ordered at night in both week 7 and week 8 %', 100 * (night_weeks_7_8 = 2)::int, 1)
 ) as m(line, section, metric, top, bottom)
 union all
--- Lines 21 to 28. Each user gets a row for every week, so a week without night orders counts as 0.
-select u.experiment_group, 20 + w.week, 'novelty', 'night orders per user, week ' || w.week, count(s.order_id), 1
+-- Lines 22 to 29. Each user gets a row for every week, so a week without night orders counts as 0.
+select u.experiment_group, 21 + w.week, 'novelty', 'night orders per user, week ' || w.week, count(s.order_id), 1
 from assigned_users u
 cross join range(1, 9) w(week)
 left join since_launch s on s.customer_id = u.customer_id and s.week = w.week and s.is_night
@@ -108,5 +112,47 @@ select
     round(difference - 1.96 * error, 4) as ci_low,
     round(difference + 1.96 * error, 4) as ci_high,
     round(100 * difference / abs(control), 2) as lift_pct,
-    round(2 * (1 - normal_cdf(abs(difference) / error)), 4) as p_value
+    round(2 * (1 - normal_cdf(abs(difference) / error)), 4) as p_value,
+    -- With this many users, a real lift of this size would show up as more than chance 4 times out of 5.
+    round(280 * error / abs(control), 2) as smallest_lift_pct
 from gaps;
+
+-- Why did free delivery lose money? Its users stopped paying for orders they would have placed anyway, and the extra ones earned little.
+create table waiver_cost as
+with averages as (
+    select
+        count(*) filter (where experiment_group = 'free_delivery') as users,
+        avg(night_orders) filter (where experiment_group = 'free_delivery') as free_orders,
+        avg(night_orders) filter (where experiment_group = 'control') as control_orders,
+        avg(night_margin_before_store) filter (where experiment_group = 'free_delivery') as free_margin,
+        avg(night_margin_before_store) filter (where experiment_group = 'control') as control_margin,
+        avg(night_fees) filter (where experiment_group = 'control') as fees,
+        (free_orders - control_orders) * free_margin / free_orders as extra
+    from assigned_users
+)
+select line, part, round(amount, 2) as per_user, round(amount * users)::int as all_users
+from averages
+cross join lateral (values
+    (1, 'delivery fees given up', -fees),
+    (2, 'margin of the extra orders', extra),
+    (3, 'small differences in baskets and discounts', free_margin - control_margin + fees - extra),
+    (4, 'change in night margin before store cost', free_margin - control_margin)
+) as parts(line, part, amount);
+
+-- Which night orders lose the most? Every order counts twice: once by the size of its basket, once by its discount code.
+create table night_order_types as
+select
+    type,
+    if(delivery_fee = 0, 'free', 'Rs 25') as delivery,
+    count(*) as orders,
+    round(avg(gmv), 2) as order_value,
+    round(avg(margin_before_store), 2) as margin_before_store,
+    round(avg(margin), 2) as margin,
+    round(sum(margin))::int as total_margin
+from since_launch
+cross join lateral (values
+    (if(gmv < 300, 'basket under Rs 300', 'basket of Rs 300 or more')),
+    (if(promo_code = 'NIGHT15', 'with the NIGHT15 code', 'without a code'))
+) as types(type)
+where is_night
+group by type, delivery;

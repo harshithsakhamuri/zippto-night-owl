@@ -318,3 +318,17 @@ def test_ask_says_so_when_it_has_no_answer(app, question, reply):
     app.text_input(key="question").set_value(question).run()
     assert not app.exception
     assert reply in [line.value for line in app.markdown]
+
+
+def test_ask_answers_a_follow_up(app):
+    app.text_input(key="question").set_value("Night orders by week in Mumbai").run()
+    app.text_input(key="question").set_value("what about Hyderabad?").run()
+    assert any("Read as: Orders by week, for night, Hyderabad." in text.value for text in app.caption)
+    app.text_input(key="question").set_value("nonsense").run()
+    app.text_input(key="question").set_value("only week 8").run()
+    assert any("Read as: Orders by night and day, for night, Hyderabad, Week 8." in text.value for text in app.caption)
+
+
+def test_repeat_rate_is_shown_next_to_chance(app):
+    assert cards(app)["Ordered 2 or more times"][0] == "85.72%"
+    assert cards(app)["Expected by chance"][0] == "85.68%"

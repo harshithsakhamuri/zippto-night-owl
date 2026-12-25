@@ -46,3 +46,31 @@ def test_questions_it_can_answer(question, expected):
 ])
 def test_questions_it_turns_down(question):
     assert ask.read(question) is None
+
+
+LOWEST_MARGIN = ask.read("Which city has the lowest margin?")
+MUMBAI_AT_NIGHT = ask.read("Night orders by week in Mumbai")
+
+
+@pytest.mark.parametrize("previous,question,expected", [
+    (LOWEST_MARGIN, "What about at night?", ("margin", "city", {"period": ["night"]})),
+    (LOWEST_MARGIN, "by hour", ("margin", "hour", {})),
+    (LOWEST_MARGIN, "what about Mumbai?", ("margin", None, {"city": ["Mumbai"]})),
+    (LOWEST_MARGIN, "and before store cost?", None),
+    (LOWEST_MARGIN, "how about GMV?", ("gmv", "city", {})),
+    (MUMBAI_AT_NIGHT, "What about Hyderabad?", ("orders", "week", {"period": ["night"], "city": ["Hyderabad"]})),
+    (MUMBAI_AT_NIGHT, "and by day", None),
+    (MUMBAI_AT_NIGHT, "what about the day?", ("orders", "week", {"period": ["day"], "city": ["Mumbai"]})),
+    (MUMBAI_AT_NIGHT, "by city", ("orders", "city", {"period": ["night"]})),
+    (MUMBAI_AT_NIGHT, "only week 8", ("orders", None, {"period": ["night"], "city": ["Mumbai"], "week": [8]})),
+    (MUMBAI_AT_NIGHT, "Mumbai vs Hyderabad", ("orders", "city", {"period": ["night"], "city": ["Hyderabad", "Mumbai"]})),
+    (MUMBAI_AT_NIGHT, "and the on-time rate?", ("on_time", "week", {"period": ["night"], "city": ["Mumbai"]})),
+    (MUMBAI_AT_NIGHT, "Which city has the lowest margin?", LOWEST_MARGIN),
+    (MUMBAI_AT_NIGHT, "what about", None),
+    (MUMBAI_AT_NIGHT, "what about Delhi?", None),
+    (MUMBAI_AT_NIGHT, "excluding week 1", None),
+    (None, "what about Mumbai?", None),
+    (None, "what about orders in Mumbai?", None),
+])
+def test_follow_up_questions(previous, question, expected):
+    assert ask.read(question, previous) == expected

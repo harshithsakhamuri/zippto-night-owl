@@ -1,0 +1,9 @@
+type,delivery,orders,order_value,margin_before_store,margin,total_margin
+basket of Rs 300 or more,Rs 25,10659,539.67,76.05,5.66,60353
+basket of Rs 300 or more,free,12383,540.37,51.29,-18.69,-231388
+basket under Rs 300,Rs 25,2930,237.61,10.83,-59.16,-173345
+basket under Rs 300,free,3371,237.38,-14.27,-85.18,-287134
+with the NIGHT15 code,Rs 25,2480,475.78,51.44,-18.8,-46621
+with the NIGHT15 code,free,2837,469.32,25.15,-45.24,-128352
+without a code,Rs 25,11109,474.27,64.34,-5.97,-66371
+without a code,free,12917,476.9,39.92,-30.21,-390170

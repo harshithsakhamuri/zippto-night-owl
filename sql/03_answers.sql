@@ -52,6 +52,7 @@ group by period
 order by period desc;
 
 -- Q10. How many duplicate order rows did you remove?
+-- 17 of them are copies of test orders, so the count is 3,685 if test orders are dropped first.
 select count(*) - (select count(*) from deduped) from raw_orders;
 
 -- Q11. How many raw rows have timestamps stamped in UTC?

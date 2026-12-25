@@ -11,6 +11,14 @@ def test_day_orders_of_night_customers_and_others(out):
     ]
 
 
+def test_day_orders_of_stores_open_and_closed_at_night(out):
+    # stores, day orders per store and day before and since launch, the change; then the gap between the two changes and its margin of error
+    assert pd.read_csv(out / "store_day_orders.csv").values.tolist() == [
+        ["closed at night", 12, 91.24, 91.68, 0.44, 0.48, 1.3],
+        ["open at night", 16, 91.46, 92.38, 0.93, 0.48, 1.3],
+    ]
+
+
 @pytest.mark.parametrize("city,actual,expected", [
     # night orders in weeks 1 to 8, then the forecast for each of the next 4 weeks with its low and high
     ("all", [3946, 3766, 3791, 3560, 3538, 3637, 3567, 3538], [3570, 3354, 3786]),
@@ -25,3 +33,15 @@ def test_forecast(out, city, actual, expected):
     forecast = weeks.loc["2026-11-23":, ["orders", "low", "high"]]
     assert forecast.index.tolist() == ["2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"]
     assert forecast.values.tolist() == [expected] * 4
+
+
+@pytest.mark.parametrize("group,expected", [
+    # night customers, night orders each, how many ordered 2 or more times, and how many would by chance
+    ("all", [8_968, 3.272, 85.72, 85.68]),
+    ("control", [4_426, 3.0703, 83.26, 83.13]),
+    ("free_delivery", [4_542, 3.4685, 88.11, 87.79]),
+])
+def test_repeat_rate_against_chance(out, group, expected):
+    rates = pd.read_csv(out / "repeat_rate.csv", index_col="experiment_group")
+    assert len(rates) == 3
+    assert rates.loc[group].tolist() == expected

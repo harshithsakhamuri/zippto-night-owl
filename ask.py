@@ -35,19 +35,25 @@ FILLER = (
     r"negative|and(?! orders)|per (?:night |day )?order|orders?(?! and (?!of|for|night|day))"
 )
 RANKING = r"most|least|lowest|highest|best|worst"
+FOLLOW_UP = r"(?:what about|how about|and|only)\b"
 
 
 def has(words, text):
     return re.search(rf"\b(?:{words})\b", text)
 
 
-def read(question):
-    """Return the metric, the column to split by (or None) and the values wanted per column. None if it cannot be answered."""
+def read(question, previous=None):
+    """Return the metric, the column to split by (or None) and the values wanted per column. None if it cannot be answered.
+    A follow-up, such as "what about Mumbai?", keeps whatever it does not change of the previous answer."""
     text = question.lower()
     for words, meaning in SAME_AS.items():
         text = text.replace(words, meaning)
     text = " ".join(text.split())
-    metric = next((name for name, (_, _, words) in METRICS.items() if has(words, text)), None)
+    new_metric = next((name for name, (_, _, words) in METRICS.items() if has(words, text)), None)
+    follow_up = previous and (new_metric is None or re.match(FOLLOW_UP, text))
+    if follow_up:
+        text = re.sub(f"^{FOLLOW_UP}", "", text)
+    metric = new_metric or (previous[0] if previous else None)
     if metric is None:
         return None
     # A word that was not understood could change the meaning, as in "excluding Hyderabad", so the question is turned down.
@@ -70,4 +76,13 @@ def read(question):
         split = next((column for column in ["city", "experiment_group", "store_id"] if len(wanted[column]) > 1), None)
     if split is None and weeks and weeks[2] in ("and", "vs", "with"):
         split = "week"
-    return metric, split, {column: values for column, values in wanted.items() if values}
+    wanted = {column: values for column, values in wanted.items() if values}
+    if follow_up:
+        if not (new_metric or split or wanted):
+            return None
+        _, old_split, old_wanted = previous
+        # "By city" replaces "in Mumbai", and "in Mumbai" replaces "by city".
+        wanted = {column: values for column, values in old_wanted.items() if column != split} | wanted
+        if split is None and len(wanted.get(old_split, [])) != 1:
+            split = old_split
+    return metric, split, wanted

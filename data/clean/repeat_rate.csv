@@ -1,0 +1,4 @@
+experiment_group,night_customers,orders_each,repeat_rate,by_chance
+all,8968,3.272,85.72,85.68
+control,4426,3.0703,83.26,83.13
+free_delivery,4542,3.4685,88.11,87.79

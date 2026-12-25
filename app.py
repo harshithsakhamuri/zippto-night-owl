@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 import ask
+import metrics
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data/clean"
@@ -169,39 +170,8 @@ with st.container(key="filters"):
         st.button("Reset filters", key="reset", icon=":material/restart_alt:", on_click=reset_filters)
 
 # Everything below reads this table, so every figure on the page follows the filters.
-con.execute(
-    """
-    create table picked as
-    select * from orders
-    where city in $cities and hour_band in $hour_bands and experiment_group in $groups
-        and week between $first_week and $last_week
-    """,
-    {"cities": cities, "hour_bands": hour_bands, "groups": groups, "first_week": first_week, "last_week": last_week},
-)
-
-
-def measures_sql(column, table, condition="true"):
-    """The six metrics, plus the margin before store cost and the total margin, for each value of a column."""
-    return f"""select
-    {column},
-    count(*) as orders,
-    round(sum(gmv), 2) as gmv,
-    round(avg(gmv), 2) as order_value,
-    round(avg(margin_before_store), 2) as margin_before_store,
-    round(avg(margin), 2) as margin,
-    round(sum(margin)) as total_margin,
-    round(100 * count(distinct customer_id) filter (customer_orders >= 2) / count(distinct customer_id), 2) as repeat_rate,
-    round(100 * avg(on_time::int), 2) as on_time
-from (
-    select *, count(*) over (partition by {column}, customer_id) as customer_orders
-    from {table}
-    where {condition}
-)
-group by {column}
-order by {column}"""
-
-
-periods = con.execute(measures_sql("period", "picked")).df().set_index("period")
+con.execute(metrics.PICKED, {"cities": cities, "hour_bands": hour_bands, "groups": groups, "first_week": first_week, "last_week": last_week})
+periods = con.execute(metrics.measures_sql("period", "picked")).df().set_index("period")
 fast = con.execute("select period, 100 * avg(within_10_minutes::int) from picked group by period").df().set_index("period").squeeze(axis=1)
 con.execute(
     """
@@ -453,7 +423,7 @@ with drill_tab:
     if not values:
         nothing_to_show(period, "drill")
     elif picked is None:
-        groups = con.execute(measures_sql(level, "drilled")).df()
+        groups = con.execute(metrics.measures_sql(level, "drilled")).df()
         st.caption(f"Margin per order for each {LEVELS[level].lower()}. Click a card to look inside it.")
         by_night_hour = period == "night" and level == "hour"
         if by_night_hour:
@@ -614,6 +584,14 @@ def show_forecast():
         day_orders = pd.read_csv(DATA / "day_orders.csv")
         show_figures(figure(row.customers.capitalize(), f"{row.day_orders_since:.2f}", f"day orders each since launch, {row.day_orders_before:.2f} before") for row in day_orders.itertuples())
         st.caption("No. They place as many day orders as everyone else, and as many as before night delivery started.")
+    with st.container(key="panel_repeat"):
+        st.subheader("Do night customers come back out of habit?")
+        rates = pd.read_csv(DATA / "repeat_rate.csv", index_col="experiment_group").loc["all"]
+        show_figures([
+            figure("Ordered 2 or more times", f"{rates.repeat_rate:.2f}%", "of night customers"),
+            figure("Expected by chance", f"{rates.by_chance:.2f}%", f"if their {rates.orders_each:.2f} orders each came at random"),
+        ])
+        st.caption("There is no sign of it. The repeat rate is high because 8 weeks is a long time, not because one night order leads to the next.")
 
 
 def show_answers():
@@ -631,6 +609,11 @@ def ask_example(example):
     st.session_state.question = example
 
 
+def remember_last():
+    """A follow-up builds on the last question that was understood."""
+    st.session_state.previous = st.session_state.answer
+
+
 def plain(value):
     return GROUPS.get(value, f"Week {value}" if isinstance(value, int) else value)
 
@@ -639,11 +622,12 @@ def plain(value):
 def show_answer():
     st.subheader("Ask about the orders")
     st.session_state.setdefault("question", QUESTIONS[0])
-    question = st.text_input("Your question", key="question")
+    question = st.text_input("Your question", key="question", on_change=remember_last)
     with st.container(horizontal=True):
         for example in QUESTIONS:
             st.button(example, key=f"ask_{example}", on_click=ask_example, args=[example])
-    answer = ask.read(question)
+    st.caption("Then ask a follow-up, such as “what about Mumbai?”, “by week” or “only week 8”.")
+    answer = ask.read(question, st.session_state.get("previous"))
     if answer is None:
         st.markdown("**This box cannot answer that.**")
         st.caption(
@@ -651,13 +635,14 @@ def show_answer():
             "Add night or day, a city, a store such as SHYD00, weeks or an experiment group, or split by one of them, as in “margin by store in Mumbai”."
         )
     else:
+        st.session_state.answer = answer
         metric, split, wanted = answer
         label, style, _ = ask.METRICS[metric]
         split_name = split.replace("_id", "").replace("_", " ") if split else "night and day"
         only = ", ".join(str(plain(value)) for values in wanted.values() for value in values) or "all orders"
         st.caption(f"Read as: {label} by {split_name}, for {only}. The filters above do not apply here.")
         condition = " and ".join(f"{column} in {values}" for column, values in wanted.items()) or "true"
-        sql = measures_sql(f"{split}, period" if split else "period", "orders", condition)
+        sql = metrics.measures_sql(f"{split}, period" if split else "period", "orders", condition)
         found = con.execute(sql).df().sort_values("period", ascending=False, kind="stable")
         found["shown"] = found[metric].map(style.format)
         if found.empty:
