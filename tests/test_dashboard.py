@@ -289,6 +289,12 @@ def test_answers_tab_shows_all_12_with_their_queries(app):
     assert any("select count(*) from orders;" in code.value for code in app.code)
 
 
+def test_header_links_to_the_report_and_the_memo(app):
+    links = [link.proto.url for link in app.get("link_button")]
+    assert [Path(link).name for link in links] == ["report.pdf", "cfo_memo.pdf"]
+    assert all((ROOT / "report" / Path(link).name).exists() for link in links)
+
+
 def test_ask_answers_the_first_question(app):
     text = [line.value for line in app.markdown]
     assert "**Night:** lowest Hyderabad (Rs -52.14), highest Bengaluru (Rs -1.77)." in text

@@ -8,6 +8,8 @@ Free night delivery made it worse. It brought 14.85% more night orders and cut t
 
 **What to do.** Charge everyone the Rs 25 night fee now: the waiver cost about Rs 263,000 of night margin in 8 weeks. The fee alone still leaves a loss, so then test six night stores instead of 16 for four weeks. With both, the same 8 weeks would have made about Rs 145,000 after refunds, instead of losing Rs 714,893, if half the orders of the closed stores moved to an open one. If none moved, they would about break even. Two things decide whether that profit is real, so confirm them first: a closed store must stop costing Rs 2,300 a night, and suppliers must carry 78% of refunds and discounts, as the cost sheet assumes ([how](#what-would-make-nights-pay)).
 
+**Read** the [one-page CFO memo](report/cfo_memo.pdf) or the [full report](report/report.pdf).
+
 **[Open the dashboard](https://zippto-night-orders.streamlit.app/)**, no login needed. If it is asleep, press the wake-up button and give it a minute.
 
 [![The dashboard: filters, orders by hour, margin per night and day order, and the plan that would fix the loss](docs/dashboard.png)](https://zippto-night-orders.streamlit.app/)

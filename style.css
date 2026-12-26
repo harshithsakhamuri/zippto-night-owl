@@ -1,6 +1,33 @@
 /* Streamlit gives a container with the key "tiles_night" the class st-key-tiles_night. */
 /* light-dark(a, b) is a in the light theme and b in the dark one. */
-[data-testid="stApp"] { background: light-dark(#f3f3f1, #050505); }
+
+/* A night sky: one line for each star (place, then size), most of them beside or above the cards */
+[data-testid="stApp"] {
+  --star: light-dark(#6d3fd955, #ffffffcc);
+  background:
+    radial-gradient(circle at 1.5% 8%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 4% 22%, var(--star) 1.4px, transparent 2.0px),
+    radial-gradient(circle at 2% 41%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 5% 58%, var(--star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 1.2% 73%, var(--star) 1.4px, transparent 2.0px),
+    radial-gradient(circle at 4.2% 90%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 12% 3%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 24% 1.8%, var(--star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 37% 3.2%, var(--star) 1.3px, transparent 1.9px),
+    radial-gradient(circle at 52% 1.5%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 66% 3%, var(--star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 78% 1.6%, var(--star) 1.3px, transparent 1.9px),
+    radial-gradient(circle at 95.5% 17%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 98.4% 30%, var(--star) 1.4px, transparent 2.0px),
+    radial-gradient(circle at 96% 47%, var(--star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 98.8% 62%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 95.2% 78%, var(--star) 1.4px, transparent 2.0px),
+    radial-gradient(circle at 98% 93%, var(--star) 0.9px, transparent 1.5px),
+    radial-gradient(circle at 74% 42.5%, var(--star) 1px, transparent 1.6px),
+    radial-gradient(circle at 82% 40.5%, var(--star) 0.8px, transparent 1.4px),
+    radial-gradient(circle at 91% 43%, var(--star) 1.3px, transparent 1.9px),
+    linear-gradient(light-dark(#dcd3f7, #1c1440), light-dark(#f3f3f1, #050505) 75%);
+}
 [data-testid="stMainBlockContainer"] { max-width: 1360px; padding-top: 2.5rem; }
 [data-testid="stHeader"] { background: transparent; }
 h1 { text-wrap: balance; }

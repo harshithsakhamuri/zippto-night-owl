@@ -12,6 +12,7 @@ import metrics
 ROOT = Path(__file__).parent
 DATA = ROOT / "data/clean"
 ORDERS = DATA / "dashboard.parquet"
+REPORTS = "https://github.com/harshithsakhamuri/zippto-night-owl/blob/main/report"
 PERIODS = {"night": "Night, 00:00-04:00", "day": "Day, 04:00-24:00"}
 LEVELS = {"city": "City", "store_id": "Store", "hour": "Hour"}
 STEPS = {
@@ -114,6 +115,9 @@ with st.container(key="top", horizontal=True, vertical_alignment="center"):
     other = "Dark" if LIGHT else "Light"
     st.html(f'<button class="theme" data-theme="{other}">{other} theme</button><script>{(ROOT / "theme.js").read_text()}</script>', width="content", unsafe_allow_javascript=True)
 st.caption("Delivered orders from 28 September to 22 November 2026, the 8 weeks since night delivery launched. Times are IST.")
+with st.container(horizontal=True):
+    st.link_button("Read the report", f"{REPORTS}/report.pdf", icon=":material/description:")
+    st.link_button("One-page CFO memo", f"{REPORTS}/cfo_memo.pdf", icon=":material/mail:")
 
 con = duckdb.connect()
 con.execute(f"create view orders as select *, strftime(created_ist, '%H:00') as hour from '{ORDERS}'")
