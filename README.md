@@ -223,16 +223,16 @@ The main results hold. These are the ways they could fail, and what the data say
 | Users who had ordered, % | 86.82 | 85.77 | 0.002 |
 | Days since signup | 253.62 | 256.57 | 0.009 |
 
-- **The groups are close, but not a perfect match.** Group sizes fit a coin flip and the city mix is even. The last two rows differ more than a fair draw usually gives. Both gaps are small, and giving the groups the same mix on these two makes the lift 14.89%, almost no change.
+- **The groups are close, but not a perfect match.** The sample ratio is fine: the group sizes fit a coin flip (chi-square test, p = 0.339), and the city mix is even. The last two rows differ more than a fair draw usually gives. Both gaps are small, and giving the groups the same mix on these two makes the lift 14.89%, almost no change.
 - **The unit is the user.** Users, not orders, were drawn into the groups, so the intervals count users. Drawing the users again 1,000 times gives almost the same intervals ([test](tests/test_experiment.py)).
 - **The service was the same.** 80.36% of the free-delivery group's night orders came on time, against 80.26% in the control group.
-- **A small lasting lift could be missed.** Weeks 7-8 would only reliably show a lift above 8.5%, and week 8 alone one above 10.7%. Both are far from the 66% the waiver needed.
+- **A small lasting lift could be missed.** Weeks 7-8 would only reliably show a lift above 8.5%, and week 8 alone one above 10.7% (the minimum detectable effect). Both are far from the 66% the waiver needed.
 - **Nine results were tested at once.** The main ones (p < 0.001) hold easily. The Rs -7.47 over night and day does not: its p-value of 0.020 times nine is 0.18, so it is a hint, not a finding.
 - **It covers 8 weeks and only the fee.** The waiver never stopped, so nobody knows whether these users will keep ordering once they have to pay. Night delivery itself was not tested, because both groups had it.
 
 ## What would make nights pay?
 
-[sql/07_store_plans.sql](sql/07_store_plans.sql) replays the same 8 weeks with fewer night stores, and with the Rs 25 fee for everyone. The stores with the fewest night orders close first. The dashboard's What if tab tries any other plan.
+[sql/07_store_plans.sql](sql/07_store_plans.sql) replays the same 8 weeks with fewer night stores, and with the Rs 25 fee for everyone. Each row is a scenario, not a forecast. The stores with the fewest night orders close first. The dashboard's What if tab tries any other plan.
 
 | Night fee | Night stores | Orders of closed stores that move to an open one | Rs over 8 weeks | After refunds | 95% interval after refunds |
 |---|---|---|---|---|---|
@@ -252,7 +252,7 @@ The main results hold. These are the ways they could fail, and what the data say
 - **Pausing nights could cost day orders.** With the fee, nights in Gurugram and Hyderabad would still lose about Rs 462,000. Their 3,143 night customers bring in Rs 984,436 by day, so pausing backfires only if they give up 47% of that, or 35% if only 89% of the store cost stops.
 - **What this assumes.** Every user would order like the control group, which paid the fee. A closed store saves its whole Rs 2,300 a night (the next table relaxes this). The open stores can handle the extra orders: with half of them moving, Bengaluru would average 50 per store and night, and the most any store has handled in one night is 66. The intervals cover chance between users, not these assumptions.
 
-**How much of the store cost must really stop?** For the six stores with the fee, after refunds:
+**Sensitivity 1: how much of the store cost must really stop?** For the six stores with the fee, after refunds:
 
 | Orders of closed stores that move | Result if all of it stops, Rs | Must stop to break even | Must stop to beat the fee alone |
 |---|---|---|---|
@@ -260,7 +260,7 @@ The main results hold. These are the ways they could fail, and what the data say
 | Half | 145,037 | 89% | 54% |
 | All | 273,710 | 79% | 44% |
 
-**Who pays for refunds and discounts?** The cost sheet charges Zippto only 22% of them, as if the supplier carried the rest. If Zippto carries them in full, six stores still beat 16, but they mostly stop making money. The amounts are in Rs over 8 weeks, after refunds.
+**Sensitivity 2: who pays for refunds and discounts?** The cost sheet charges Zippto only 22% of them, as if the supplier carried the rest. If Zippto carries them in full, six stores still beat 16, but they mostly stop making money. The amounts are in Rs over 8 weeks, after refunds.
 
 | Zippto pays | Fee, 16 stores | Six stores, none move | Half move | All move |
 |---|---|---|---|---|
